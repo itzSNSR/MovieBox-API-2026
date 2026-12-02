@@ -1,0 +1,918 @@
+openapi: 3.1.0
+info:
+  title: MovieBox-compatible Local Catalog API
+  version: "1.0.0"
+  summary: Source-reviewed CineVault TV local API contract
+  description: |
+    OpenAPI description of the local HTTP API implemented by the CineVault TV
+    reference backend. It is not an official MovieBox API specification.
+    Examples are synthetic and contain no working provider credentials or
+    playable media URLs. The MovieBox-API-2026 repository itself is
+    documentation-only and does not ship this server. This repository has not
+    selected a software license.
+security: []
+servers:
+  - url: http://127.0.0.1:8787
+    description: Loopback-only local development example
+tags:
+  - name: Catalog
+    description: Local health, metadata and title catalog operations.
+  - name: Playback
+    description: Authorized playback metadata and registered media proxy.
+  - name: Channels
+    description: Separately configured live-TV channel metadata.
+externalDocs:
+  description: Source implementation for routes and provider translation.
+  url: https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/routes/api.js
+paths:
+  /api/health:
+    get:
+      tags: [Catalog]
+      summary: Check local server and provider configuration
+      operationId: getHealth
+      responses:
+        "200":
+          description: Local process health. Does not guarantee upstream availability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                ok: true
+                app: CineVault TV
+                version: 1
+                provider: fixture
+                demo: true
+                configured: true
+                missing: []
+                ottEnabled: true
+                serverTime: "2026-12-01T00:00:00.000Z"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/meta:
+    get:
+      tags: [Catalog]
+      summary: Read active provider metadata
+      operationId: getMeta
+      responses:
+        "200":
+          description: Provider capability and secret-free configuration metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderMeta"
+              example:
+                provider: fixture
+                demo: true
+                configured: true
+                missing: []
+                ottFilters:
+                  - id: netflix
+                    name: Netflix
+                ottEnabled: true
+                note: Fixture provider uses deterministic synthetic data.
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/home:
+    get:
+      tags: [Catalog]
+      summary: Get grouped home catalog sections
+      operationId: getHome
+      parameters:
+        - $ref: "#/components/parameters/PageHome"
+        - $ref: "#/components/parameters/PageSize"
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [all, movies, series]
+            default: all
+        - name: ott
+          in: query
+          description: Configured OTT metadata filter identifier.
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: Accepted by the router; filtering behavior is adapter-dependent.
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        "200":
+          description: Grouped, normalized catalog cards.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeResponse"
+              example:
+                sections:
+                  - id: latest
+                    title: Latest Releases
+                    items:
+                      - id: demo-film
+                        name: Demo Film
+                        poster: null
+                        year: "2024"
+                        rating: null
+                        isTvShow: false
+                        duration: "90 min"
+                        language: English
+                        languages: [English]
+                        ott: null
+                page: 1
+                hasMore: false
+                provider: fixture
+                fixture: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "502":
+          $ref: "#/components/responses/UpstreamFailure"
+        "503":
+          $ref: "#/components/responses/ProviderNotConfigured"
+  /api/search:
+    get:
+      tags: [Catalog]
+      summary: Search titles
+      description: |
+        The local contract is GET. The TV provider adapter translates it to an
+        authorized upstream POST request; upstream credentials are not sent by
+        this client.
+      operationId: searchTitles
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+        - $ref: "#/components/parameters/PageSearch"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Normalized page of results; an empty items array is a successful no-match result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+              example:
+                items:
+                  - id: demo-series
+                    name: Demo Series
+                    poster: null
+                    year: "2024"
+                    rating: null
+                    isTvShow: true
+                    duration: null
+                    language: English
+                    languages: [English]
+                    ott: null
+                page: 1
+                hasMore: false
+                total: 1
+                provider: fixture
+                fixture: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "502":
+          $ref: "#/components/responses/UpstreamFailure"
+        "503":
+          $ref: "#/components/responses/ProviderNotConfigured"
+  /api/details:
+    get:
+      tags: [Catalog]
+      summary: Get normalized title details
+      operationId: getDetails
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: Movie or series details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+              example:
+                id: demo-series
+                name: Demo Series
+                poster: null
+                backdrop: null
+                year: "2024"
+                rating: "7.4"
+                isTvShow: true
+                duration: null
+                language: English
+                languages: [English]
+                ott: null
+                description: Synthetic title metadata.
+                genres: [Drama]
+                audioLanguages:
+                  - language: English
+                    subjectId: demo-series
+                    resourceId: null
+                    original: true
+                seasons:
+                  - season: 1
+                    episodeCount: 2
+                demo: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/UpstreamFailure"
+        "503":
+          $ref: "#/components/responses/ProviderNotConfigured"
+  /api/episodes:
+    get:
+      tags: [Catalog]
+      summary: Get season summary and selected season episodes
+      operationId: getEpisodes
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - name: season
+          in: query
+          description: Omit to let the provider choose its first available season.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Normalized season and episode metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EpisodesResponse"
+              example:
+                id: demo-series
+                name: Demo Series
+                seasons:
+                  - season: 1
+                    episodeCount: 2
+                season: 1
+                episodes:
+                  - episode: 1
+                    title: Pilot
+                    duration: "24 min"
+                  - episode: 2
+                    title: Second Chapter
+                    duration: ""
+                fixture: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/UpstreamFailure"
+        "503":
+          $ref: "#/components/responses/ProviderNotConfigured"
+  /api/playback:
+    get:
+      tags: [Playback]
+      summary: Get authorized playback metadata
+      description: |
+        Returns short-lived playback metadata, not permanent content links.
+        Resource and audio subject IDs must come from title metadata. Synthetic
+        examples use invalid placeholder URLs.
+      operationId: getPlayback
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - name: season
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 1
+        - name: episode
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5000
+            default: 1
+        - name: quality
+          in: query
+          schema:
+            type: string
+            maxLength: 24
+        - name: resourceId
+          in: query
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_.:-]{1,64}$"
+        - name: audioSubjectId
+          in: query
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_.:-]{1,64}$"
+      responses:
+        "200":
+          description: Normalized stream, subtitle and audio choices.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlaybackResponse"
+              example:
+                id: demo-film
+                name: Demo Film
+                isTvShow: false
+                season: 0
+                episode: 0
+                live: false
+                provider: fixture
+                streams:
+                  - quality: 720p
+                    url: https://example.invalid/synthetic-media.mp4
+                    size: ""
+                    language: null
+                subtitles:
+                  - language: English
+                    lang: en
+                    url: /fixture/subtitles/demo.vtt
+                    format: vtt
+                audioLanguages:
+                  - language: English
+                    subjectId: demo-film
+                    original: true
+                audioSubjectId: demo-film
+                fixture: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "502":
+          $ref: "#/components/responses/UpstreamFailure"
+        "503":
+          $ref: "#/components/responses/ProviderNotConfigured"
+  /api/channels:
+    get:
+      tags: [Channels]
+      summary: List separately configured live-TV channel metadata
+      operationId: getChannels
+      parameters:
+        - name: country
+          in: query
+          schema:
+            type: string
+            maxLength: 6
+        - name: category
+          in: query
+          schema:
+            type: string
+            maxLength: 40
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 60
+      responses:
+        "200":
+          description: Configured channel list; this catalog is separate from MovieBox titles.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsResponse"
+              example:
+                countries: [ALL, IN]
+                categories: [Entertainment]
+                channels:
+                  - id: demo-channel
+                    name: Demo Channel
+                    logo: null
+                    category: Entertainment
+                    country: IN
+                provider: fixture
+                note: Synthetic channel metadata for documentation.
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/channel:
+    get:
+      tags: [Channels]
+      summary: Get configured channel stream metadata
+      operationId: getChannel
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: Configured live channel playback metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlaybackResponse"
+              example:
+                id: demo-channel
+                name: Demo Channel
+                live: true
+                hls: true
+                streams:
+                  - quality: Auto (HLS)
+                    url: https://example.invalid/synthetic-channel.m3u8
+                    size: ""
+                subtitles: []
+                audioLanguages: []
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/media/{token}:
+    get:
+      tags: [Playback]
+      summary: Stream a previously registered provider media reference
+      description: |
+        Internal same-origin proxy route. The token must have been registered
+        by the provider adapter; the client cannot supply an arbitrary target
+        URL. Supports upstream byte-range forwarding. Do not persist the token
+        as a permanent content identifier.
+      operationId: getRegisteredMedia
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-f0-9]{32,64}$"
+        - name: Range
+          in: header
+          required: false
+          schema:
+            type: string
+            example: bytes=0-1023
+      responses:
+        "200":
+          description: Media body from registered provider reference.
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+            Content-Type:
+              schema:
+                type: string
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Partial content for a byte-range request.
+          headers:
+            Content-Range:
+              schema:
+                type: string
+            Accept-Ranges:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Media registration is unknown or expired (plain text).
+          content:
+            text/plain:
+              schema:
+                type: string
+        "502":
+          description: Registered media source could not be reached (plain text).
+          content:
+            text/plain:
+              schema:
+                type: string
+components:
+  parameters:
+    ContentId:
+      name: id
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9_.:-]{1,64}$"
+    PageHome:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 1
+    PageSearch:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 40
+        default: 20
+  responses:
+    BadRequest:
+      description: Invalid local request.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: bad_query
+              message: Search text is required
+    NotFound:
+      description: Title, season, stream, channel or endpoint was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: not_found
+              message: Title not found
+    RateLimited:
+      description: Local request rate limit exceeded.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: rate_limited
+              message: Too many requests
+    UpstreamFailure:
+      description: Upstream provider or session failure.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: upstream_timeout
+              message: MovieBox did not answer in time.
+    ProviderNotConfigured:
+      description: Required provider settings are not present.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: provider_not_configured
+              message: Provider is not configured.
+              missing: [MOVIEBOX_APP_KEY]
+  schemas:
+    Health:
+      type: object
+      required: [ok, app, version, provider, demo, configured, missing, ottEnabled, serverTime]
+      properties:
+        ok:
+          type: boolean
+        app:
+          type: string
+        version:
+          type: integer
+        provider:
+          type: string
+        demo:
+          type: boolean
+        configured:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+        ottEnabled:
+          type: boolean
+        serverTime:
+          type: string
+          format: date-time
+    ProviderMeta:
+      type: object
+      required: [provider]
+      properties:
+        provider:
+          type: string
+        demo:
+          type: boolean
+        configured:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+        ottFilters:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+        ottEnabled:
+          type: boolean
+        note:
+          type: string
+      additionalProperties: true
+    ContentCard:
+      type: object
+      required: [id, name, isTvShow]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        poster:
+          type: [string, "null"]
+          format: uri-reference
+        year:
+          type: [string, "null"]
+        rating:
+          type: [string, "null"]
+        isTvShow:
+          type: boolean
+        duration:
+          type: [string, "null"]
+        language:
+          type: [string, "null"]
+        languages:
+          type: array
+          items:
+            type: string
+        ott:
+          type: [string, "null"]
+      additionalProperties: true
+    SeasonMetadata:
+      type: object
+      required: [season, episodeCount]
+      properties:
+        season:
+          type: integer
+          minimum: 1
+        episodeCount:
+          type: integer
+          minimum: 0
+    Episode:
+      type: object
+      required: [episode, title, duration]
+      properties:
+        episode:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+        duration:
+          type: string
+      additionalProperties: true
+    AudioLanguage:
+      type: object
+      required: [language, subjectId]
+      properties:
+        language:
+          type: string
+        subjectId:
+          type: string
+        resourceId:
+          type: [string, "null"]
+        original:
+          type: boolean
+      additionalProperties: true
+    SubtitleDescriptor:
+      type: object
+      required: [language, url, format]
+      properties:
+        language:
+          type: string
+        lang:
+          type: string
+        url:
+          type: string
+          format: uri-reference
+        format:
+          type: string
+          enum: [srt, vtt]
+      additionalProperties: true
+    StreamMetadata:
+      type: object
+      required: [quality, url]
+      properties:
+        quality:
+          type: string
+        url:
+          type: string
+          format: uri-reference
+        size:
+          type: string
+        language:
+          type: [string, "null"]
+      additionalProperties: true
+    MovieDetails:
+      allOf:
+        - $ref: "#/components/schemas/ContentCard"
+        - type: object
+          properties:
+            description:
+              type: string
+            backdrop:
+              type: [string, "null"]
+              format: uri-reference
+            genres:
+              type: array
+              items:
+                type: string
+            audioLanguages:
+              type: array
+              items:
+                $ref: "#/components/schemas/AudioLanguage"
+            seasons:
+              type: array
+              items:
+                $ref: "#/components/schemas/SeasonMetadata"
+            demo:
+              type: boolean
+    HomeSection:
+      type: object
+      required: [id, title, items]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentCard"
+    HomeResponse:
+      type: object
+      required: [sections, page, hasMore, provider]
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/HomeSection"
+        page:
+          type: integer
+        hasMore:
+          type: boolean
+        provider:
+          type: string
+        fixture:
+          type: boolean
+        ottFilterApplied:
+          type: boolean
+        ottUnavailable:
+          type: [string, "null"]
+    SearchResponse:
+      type: object
+      required: [items, page, hasMore, total, provider]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentCard"
+        page:
+          type: integer
+        hasMore:
+          type: boolean
+        total:
+          type: integer
+          description: Current normalized result count; not a guaranteed global count.
+        provider:
+          type: string
+        fixture:
+          type: boolean
+    EpisodesResponse:
+      type: object
+      required: [id, name, seasons, season, episodes]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        seasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeasonMetadata"
+        season:
+          type: integer
+        episodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Episode"
+        fixture:
+          type: boolean
+    PlaybackResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        isTvShow:
+          type: boolean
+        season:
+          type: integer
+        episode:
+          type: integer
+        live:
+          type: boolean
+        hls:
+          type: boolean
+        provider:
+          type: string
+        streams:
+          type: array
+          items:
+            $ref: "#/components/schemas/StreamMetadata"
+        subtitles:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubtitleDescriptor"
+        audioLanguages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AudioLanguage"
+        audioSubjectId:
+          type: string
+        fixture:
+          type: boolean
+      additionalProperties: true
+    Channel:
+      type: object
+      required: [id, name, category, country]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        logo:
+          type: [string, "null"]
+        category:
+          type: string
+        country:
+          type: string
+    ChannelsResponse:
+      type: object
+      properties:
+        countries:
+          type: array
+          items:
+            type: string
+        categories:
+          type: array
+          items:
+            type: string
+        channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/Channel"
+        provider:
+          type: string
+        note:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            missing:
+              type: array
+              items:
+                type: string
+          additionalProperties: true
