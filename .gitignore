@@ -1,6 +1,75 @@
+# MovieBox API 2026 — local files and generated artifacts
+# Ignore rules do not remove files already tracked by Git.
+# Never place real credentials in a public template or test fixture.
+
+# Private environment configuration
 .env
 .env.*
+*.env
+*.env.local
+!.env.example
+!.env.sample
 !example.env
+
+# Private credentials and signing material
+secrets/
+private/
+credentials.local.json
+credentials.private.json
+secrets.local.json
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Node.js dependencies and generated output
 node_modules/
-*.log
+dist/
+build/
 coverage/
+.nyc_output/
+.cache/
+*.tsbuildinfo
+
+# Runtime diagnostics and local data
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.pid
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Local media and subtitle caches (not source test fixtures)
+media-cache/
+subtitle-timing/
+/downloads/
+/downloaded-media/
+/private-media/
+
+# Python development artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Editor and operating-system files
+.idea/
+.vscode/*.local.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep source, documentation, lockfiles and synthetic test fixtures tracked.
+# Check a new private path with: git check-ignore -v -- path/to/file
