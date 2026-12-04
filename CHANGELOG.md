@@ -13,6 +13,7 @@ This project uses date-based development entries until an explicit release and v
 - Detailed development history and links to the corresponding GitHub commits.
 - Clear distinction between source-reviewed findings, proposed implementation examples and executed tests.
 - Release-readiness criteria and a record of unresolved compatibility questions.
+- All thirteen Phase 2 deliverables: eleven endpoint/integration guides, an OpenAPI specification and a separate disclaimer.
 
 ### Documentation improvements
 
@@ -94,12 +95,25 @@ This project uses date-based development entries until an explicit release and v
 - Added deployment safeguards and security acceptance tests.
 - Clarified that private vulnerability reporting enablement and independent security testing have not been verified.
 
+#### Phase 2 developer reference
+
+Added [AUTHENTICATION.md](docs/AUTHENTICATION.md), [REQUEST-ARCHITECTURE.md](docs/REQUEST-ARCHITECTURE.md), [HOME-API.md](docs/HOME-API.md), [MOVIE-DETAILS.md](docs/MOVIE-DETAILS.md), [SEASONS-EPISODES.md](docs/SEASONS-EPISODES.md), [VIDEO-PLAYBACK.md](docs/VIDEO-PLAYBACK.md), [AUDIO-TRACKS.md](docs/AUDIO-TRACKS.md), [QUALITY-SELECTION.md](docs/QUALITY-SELECTION.md), [ERROR-CODES.md](docs/ERROR-CODES.md), [DEPLOYMENT.md](docs/DEPLOYMENT.md), [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md), [openapi.yaml](openapi.yaml) and [DISCLAIMER.md](DISCLAIMER.md).
+
+- Documented server-side authorized session handling and safe mock-authentication tests without publishing credentials or access-control workarounds.
+- Covered the local HTTP lifecycle, GET-to-upstream-POST search translation, request validation, response normalization, timeouts, caching and Android/TV differences.
+- Added home, title, season/episode, playback, audio, quality, error, deployment and troubleshooting references with synthetic examples and regression cases.
+- Added an OpenAPI 3.1 description for the TV local routes, including health, metadata, catalog, playback, channel and registered-media routes.
+- Updated README navigation, implementation status, repository tree, source references and completed roadmap entries.
+- Verified all 33 public `example.env` assignment names against the reference backend configuration/source.
+- Validated `openapi.yaml` with Redocly CLI. Validation passes with one informational warning because the repository has not selected a license; no license was invented.
+- Ran the reference TV contract, auth and provider-integration tests: 33 passed, 0 failed. The targeted Android Gradle tests were blocked because plugin `com.android.application:9.1.1` could not be resolved; live provider tests were not run.
+
 ### Current limitations
 
 - No standalone runnable provider backend has been added to this repository.
 - The exact currently supported upstream version and reported version-update Boolean have not been verified.
-- Existing reference tests were inspected, not executed during these documentation revisions.
-- Newly written illustrative examples have not been execution-tested.
+- The TV reference mock/fixture test suite passed 33 tests during Phase 2; Android test execution was blocked at plugin dependency resolution and live provider tests remain unrun.
+- Newly written curl, player and deployment examples are illustrative and have not been independently executed.
 - Live authorized playback and device-level acceptance remain untested.
 - No independent penetration test or formal security audit has been performed.
 - No private credentials or unauthorized media URLs are included in the public configuration template.
@@ -185,14 +199,14 @@ The following is a proposed roadmap, not a released feature list.
 
 | Planned area | Status |
 | --- | --- |
-| Expand .gitignore | Pending |
-| Authentication and request architecture documentation | Planned |
-| Home and title details API guides | Planned |
-| Season/episode and playback metadata guides | Planned |
-| Audio tracks and quality selection guides | Planned |
-| Error codes, deployment and troubleshooting | Planned |
-| OpenAPI specification for the local contract | Planned |
-| Separate disclaimer document | Planned |
+| Expand .gitignore | Completed |
+| Authentication and request architecture documentation | Completed |
+| Home and title details API guides | Completed |
+| Season/episode and playback metadata guides | Completed |
+| Audio tracks and quality selection guides | Completed |
+| Error codes, deployment and troubleshooting | Completed |
+| OpenAPI specification for the local contract | Completed |
+| Separate disclaimer document | Completed |
 | Runnable original fixture project and automated tests | Planned |
 | Authorized upstream compatibility validation | Unverified |
 

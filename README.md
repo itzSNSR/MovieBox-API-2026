@@ -42,7 +42,7 @@ The design is intended to be independent of any particular client UI. A desktop,
 
 ## Implementation status
 
-**Last documentation review: December 1, 2026.**
+**Last documentation review: December 2, 2026.**
 
 | Area | Status | Evidence / limitation |
 | --- | --- | --- |
@@ -53,6 +53,11 @@ The design is intended to be independent of any particular client UI. A desktop,
 | Subtitle episode matching | Source-reviewed | Android matcher and URL ownership guard |
 | Subtitle language preferences | Source-reviewed | Android preference utility |
 | Subtitle timing | Source-reviewed | Android SRT/WebVTT timing utility |
+| Authentication/session lifecycle | Source-reviewed | Server-side session and safe mock tests; no live credentials |
+| Home, details, episodes and playback | Source-reviewed | TV local contract, adapter and deterministic fixtures |
+| Quality/audio selection | Source-reviewed with proposed client guidance | Normalization observed; player support varies |
+| OpenAPI | Added | Local TV contract with synthetic examples; not an upstream specification |
+| Reference regression tests | TV PASS (33); Android BLOCKED | Android plugin resolution failed; live provider not tested |
 | Upstream version requirements | Unverified | Exact supported values and reported update flag need confirmation |
 | Live upstream playback | Not tested | Requires authorized integration testing |
 | Standalone backend in this repository | Planned | Documentation only at present |
@@ -293,7 +298,7 @@ The client should consume normalized playback metadata only for content it has p
 
 A future standalone adapter should validate provider-returned formats, list available quality and audio choices, handle expired media metadata and return an explicit unavailable state when no authorized source exists. HLS, DASH and MP4 support should be tested individually rather than assumed from a filename or URL.
 
-Quality selection, multi-audio handling and detailed playback documentation are planned follow-up sections. This README does not claim all these formats or features are currently live-tested.
+See [VIDEO-PLAYBACK.md](docs/VIDEO-PLAYBACK.md), [AUDIO-TRACKS.md](docs/AUDIO-TRACKS.md) and [QUALITY-SELECTION.md](docs/QUALITY-SELECTION.md) for source-verified metadata behavior and explicitly labeled client recommendations. Format support and player lifecycle remain device-specific and are not claimed as live-tested.
 
 ## Error handling and caching
 
@@ -323,10 +328,23 @@ Do not log raw session headers, signing credentials or sensitive media URLs.
 | [SEARCH-V2.md](docs/SEARCH-V2.md) | Updated search and local episode filtering |
 | [VERSION-COMPATIBILITY.md](docs/VERSION-COMPATIBILITY.md) | Version requirements and update-response handling |
 | [SUBTITLE-MATCHING.md](docs/SUBTITLE-MATCHING.md) | Caption identity, language selection and timing |
+| [AUTHENTICATION.md](docs/AUTHENTICATION.md) | Authorized server-side credentials and session lifecycle |
+| [REQUEST-ARCHITECTURE.md](docs/REQUEST-ARCHITECTURE.md) | HTTP lifecycle, validation, translation and caching |
+| [HOME-API.md](docs/HOME-API.md) | Home sections, filters, normalization and fixtures |
+| [MOVIE-DETAILS.md](docs/MOVIE-DETAILS.md) | IDs and normalized movie/series metadata |
+| [SEASONS-EPISODES.md](docs/SEASONS-EPISODES.md) | Season/episode normalization and Android episode search |
+| [VIDEO-PLAYBACK.md](docs/VIDEO-PLAYBACK.md) | Authorized playback metadata and player lifecycle |
+| [AUDIO-TRACKS.md](docs/AUDIO-TRACKS.md) | Alternate audio subjects and language preferences |
+| [QUALITY-SELECTION.md](docs/QUALITY-SELECTION.md) | Stream quality normalization and proposed client policy |
+| [ERROR-CODES.md](docs/ERROR-CODES.md) | Existing TV errors and proposed normalized categories |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Local, VPS and reverse-proxy deployment guidance |
+| [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Search, episodes, playback, audio and subtitle diagnostics |
+| [openapi.yaml](openapi.yaml) | Machine-readable local API specification |
 | [ENVIRONMENT.md](docs/ENVIRONMENT.md) | Environment variable inventory |
 | [example.env](example.env) | Public configuration template |
 | [TESTING.md](docs/TESTING.md) | Regression checklist |
 | [SECURITY.md](SECURITY.md) | Responsible handling of security information |
+| [DISCLAIMER.md](DISCLAIMER.md) | Independence, media, access and availability disclaimer |
 | [CHANGELOG.md](CHANGELOG.md) | Documentation history |
 
 ## Repository structure
@@ -340,8 +358,21 @@ MovieBox-API-2026/
 │   ├── SEARCH-V2.md
 │   ├── VERSION-COMPATIBILITY.md
 │   ├── SUBTITLE-MATCHING.md
+│   ├── AUTHENTICATION.md
+│   ├── REQUEST-ARCHITECTURE.md
+│   ├── HOME-API.md
+│   ├── MOVIE-DETAILS.md
+│   ├── SEASONS-EPISODES.md
+│   ├── VIDEO-PLAYBACK.md
+│   ├── AUDIO-TRACKS.md
+│   ├── QUALITY-SELECTION.md
+│   ├── ERROR-CODES.md
+│   ├── DEPLOYMENT.md
+│   ├── TROUBLESHOOTING.md
 │   ├── ENVIRONMENT.md
 │   └── TESTING.md
+├── openapi.yaml
+├── DISCLAIMER.md
 ├── example.env
 ├── .gitignore
 ├── SECURITY.md
@@ -354,10 +385,10 @@ MovieBox-API-2026/
 - [x] Review the existing local API routes and environment names.
 - [x] Document the newer search behavior and Android subtitle algorithms.
 - [ ] Confirm supported upstream versions and reported update-response behavior through authorized tests.
-- [ ] Expand backend creation, authentication configuration and endpoint-specific guides.
-- [ ] Add a machine-readable OpenAPI specification for the local contract.
+- [x] Expand authentication, request architecture and endpoint-specific guides.
+- [x] Add a machine-readable OpenAPI specification for the local contract.
 - [ ] Add original runnable fixture examples and automated regression tests.
-- [ ] Document deployment, quality selection, audio tracks and playback error handling.
+- [x] Document deployment, quality selection, audio tracks and playback error handling.
 - [ ] Review source provenance and licensing before adding reusable implementation code.
 
 Regression cases include empty search, Unicode input, pagination, exact episode matching, stale subtitles, language switching, timing offsets, incompatible versions, expired playback metadata and failed network requests. See [TESTING.md](docs/TESTING.md).
@@ -384,6 +415,10 @@ The documentation draws on the following repositories and source locations. Thes
 - [Configuration module](https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/config/config.js)
 - [Environment template](https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/.env.example)
 - [Contract tests](https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/test/contract.test.js)
+- [Authentication session](https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/auth/movieboxSession.js)
+- [Authentication signer](https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/auth/movieboxSigner.js)
+- [Fixture provider](https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/providers/fixture.js)
+- [Media proxy](https://github.com/itzSNSR/Cine_Vault_WebforTV/blob/main/backend/mediaProxy.js)
 
 The linked main branches may change. Future documentation revisions should record exact source commit references and validation dates.
 

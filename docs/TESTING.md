@@ -2,7 +2,7 @@
 
 **Review date:** December 2, 2026  
 **Reference platforms:** CineVault Android (Kotlin/JUnit), CineVault TV (Node.js)  
-**Status:** Existing test sources and repository structure reviewed. Tests have not been executed as part of this documentation update.
+**Status:** TV reference contract/auth/provider tests passed (33/33). The targeted Android Gradle test task was attempted but blocked while resolving the Android Gradle plugin; live provider tests were not run.
 
 This guide defines a reproducible testing strategy for the local API, authorized provider compatibility, title search, episode identity, subtitle selection and playback. It distinguishes source-reviewed expectations from actual test results.
 
@@ -120,7 +120,7 @@ After checking the test setup and verifying a compatible Node.js runtime, a dire
 node --test backend/test/contract.test.js backend/test/auth.test.js backend/test/provider.integration.test.js
 ```
 
-This command is suggested from the existing test layout and has not been run here. Review dependencies and mock isolation before executing.
+Executed from the read-only TV reference checkout during this documentation update: **PASS, 33 tests, 0 failures**. The tests use mocks/fixtures and do not establish live provider compatibility.
 
 ### Android — Gradle unit tests
 
@@ -144,7 +144,18 @@ To target the reviewed subtitle and episode utilities:
 .\gradlew.bat :app:testDebugUnitTest --tests "com.example.util.SubtitleEpisodeMatcherTest" --tests "com.example.util.SubtitlePreferenceTest" --tests "com.example.util.SubtitleTimelineTest" --tests "com.example.util.EpisodeSearchTest"
 ```
 
-The exact variant/task must be checked against the project's Gradle configuration if the command fails. These commands are not recorded successful builds.
+The targeted utility command was attempted from the Android reference checkout. Gradle 9.3.1 could not resolve plugin `com.android.application:9.1.1` from its configured plugin repositories, so the task did not reach test execution. This is recorded as **BLOCKED**, not a test failure or pass. Re-run after the plugin/dependency resolution issue is addressed.
+
+### Phase 2 execution record
+
+| Test/check | Result |
+| --- | --- |
+| TV contract, auth and provider integration (`node --test backend/test/contract.test.js backend/test/auth.test.js backend/test/provider.integration.test.js`) | PASS — 33 tests, 0 failures |
+| Android EpisodeSearch, subtitle matcher, preference and timing Gradle tests | BLOCKED — Android Gradle plugin 9.1.1 could not be resolved |
+| Authorized live provider compatibility/playback | NOT_RUN |
+| OpenAPI 3.1 validation | PASS — Redocly CLI; one non-blocking warning because this repository declares no license |
+| Relative Markdown links | PASS — all local links resolve |
+| `example.env` assignment names against TV source | PASS — 33 of 33 names found |
 
 ## 5. Fixture design
 
@@ -580,7 +591,8 @@ A live compatibility claim requires current authorized evidence. A passing mock 
 
 | Scope | Status |
 | --- | --- |
-| Existing reference test files | Source inventory reviewed |
+| TV reference contract/auth/provider tests | PASS — 33 tests, 0 failures |
+| Android utility Gradle tests | BLOCKED — plugin resolution |
 | Episode and subtitle utility test cases | Source-reviewed |
 | Local API expected behavior | Source-reviewed |
 | New illustrative tests in this guide | NOT_RUN |
